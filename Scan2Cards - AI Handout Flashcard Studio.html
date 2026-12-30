@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scan2Cards — AI Handout Flashcard Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            indigo: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+            teal: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f5f9;
+      --bg-input: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --scrollbar-thumb: #cbd5e1;
+      --scrollbar-thumb-hover: #94a3b8;
+      --skeleton-a: #f1f5f9;
+      --skeleton-b: #e2e8f0;
+      --header-bg: rgba(255, 255, 255, 0.9);
+      --card-back-bg: linear-gradient(135deg, #eef2ff 0%, #ffffff 50%, #f0fdfa 100%);
+      --card-back-border: #c7d2fe;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-elevated: #0b1120;
+      --bg-input: #0b1120;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-subtle: #334155;
+      --border-strong: #475569;
+      --scrollbar-thumb: #475569;
+      --scrollbar-thumb-hover: #64748b;
+      --skeleton-a: #1e293b;
+      --skeleton-b: #334155;
+      --header-bg: rgba(15, 23, 42, 0.9);
+      --card-back-bg: linear-gradient(135deg, #1e1b4b 0%, #1e293b 50%, #134e4a 100%);
+      --card-back-border: #4338ca;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* High-contrast theme overrides for utility classes in dark mode */
+    [data-theme="dark"] header {
+      background-color: var(--header-bg) !important;
+      border-color: var(--border-subtle) !important;
+    }
+    [data-theme="dark"] .bg-white {
+      background-color: var(--bg-surface) !important;
+    }
+    [data-theme="dark"] .bg-slate-50,
+    [data-theme="dark"] .bg-slate-50\/70,
+    [data-theme="dark"] .bg-slate-50\/50 {
+      background-color: var(--bg-elevated) !important;
+    }
+    [data-theme="dark"] .bg-slate-100 {
+      background-color: #0b1120 !important;
+    }
+    [data-theme="dark"] .text-slate-900,
+    [data-theme="dark"] .text-slate-800 {
+      color: var(--text-primary) !important;
+    }
+    [data-theme="dark"] .text-slate-700,
+    [data-theme="dark"] .text-slate-600 {
+      color: var(--text-secondary) !important;
+    }
+    [data-theme="dark"] .text-slate-500,
+    [data-theme="dark"] .text-slate-400 {
+      color: var(--text-muted) !important;
+    }
+    [data-theme="dark"] .border-slate-200,
+    [data-theme="dark"] .border-slate-200\/80,
+    [data-theme="dark"] .border-slate-100,
+    [data-theme="dark"] .border-slate-300 {
+      border-color: var(--border-subtle) !important;
+    }
+    [data-theme="dark"] .hover\:bg-slate-50:hover,
+    [data-theme="dark"] .hover\:bg-slate-100:hover,
+    [data-theme="dark"] .hover\:bg-slate-200:hover {
+      background-color: #334155 !important;
+    }
+    [data-theme="dark"] .hover\:text-slate-900:hover {
+      color: #f8fafc !important;
+    }
+    [data-theme="dark"] input,
+    [data-theme="dark"] textarea,
+    [data-theme="dark"] select {
+      background-color: var(--bg-input) !important;
+      color: var(--text-primary) !important;
+      border-color: var(--border-subtle) !important;
+    }
+    [data-theme="dark"] input::placeholder,
+    [data-theme="dark"] textarea::placeholder {
+      color: #64748b !important;
+    }
+    [data-theme="dark"] #deck-title-input {
+      background-color: transparent !important;
+      border-color: transparent !important;
+    }
+    [data-theme="dark"] #deck-title-input:hover {
+      border-color: var(--border-strong) !important;
+    }
+    [data-theme="dark"] #deck-title-input:focus {
+      border-color: #6366f1 !important;
+    }
+    [data-theme="dark"] kbd {
+      background-color: #0f172a !important;
+      border-color: #475569 !important;
+      color: #e2e8f0 !important;
+    }
+    /* Accent & semantic contrast tuning in dark mode */
+    [data-theme="dark"] .bg-indigo-50 {
+      background-color: rgba(99, 102, 241, 0.18) !important;
+    }
+    [data-theme="dark"] .bg-indigo-100 {
+      background-color: rgba(99, 102, 241, 0.28) !important;
+    }
+    [data-theme="dark"] .text-indigo-700,
+    [data-theme="dark"] .text-indigo-800,
+    [data-theme="dark"] .text-indigo-600 {
+      color: #a5b4fc !important;
+    }
+    [data-theme="dark"] .border-indigo-100,
+    [data-theme="dark"] .border-indigo-200 {
+      border-color: rgba(129, 140, 248, 0.4) !important;
+    }
+    [data-theme="dark"] .bg-teal-50 {
+      background-color: rgba(20, 184, 166, 0.18) !important;
+    }
+    [data-theme="dark"] .bg-teal-100 {
+      background-color: rgba(20, 184, 166, 0.28) !important;
+    }
+    [data-theme="dark"] .text-teal-700,
+    [data-theme="dark"] .text-teal-800,
+    [data-theme="dark"] .text-teal-600 {
+      color: #5eead4 !important;
+    }
+    [data-theme="dark"] .border-teal-100 {
+      border-color: rgba(45, 212, 191, 0.35) !important;
+    }
+    [data-theme="dark"] .bg-amber-50 {
+      background-color: rgba(245, 158, 11, 0.18) !important;
+    }
+    [data-theme="dark"] .bg-amber-100 {
+      background-color: rgba(245, 158, 11, 0.28) !important;
+    }
+    [data-theme="dark"] .text-amber-700,
+    [data-theme="dark"] .text-amber-800 {
+      color: #fcd34d !important;
+    }
+    [data-theme="dark"] .border-amber-200 {
+      border-color: rgba(251, 191, 36, 0.4) !important;
+    }
+    [data-theme="dark"] .bg-rose-50 {
+      background-color: rgba(244, 63, 94, 0.18) !important;
+    }
+    [data-theme="dark"] .text-rose-700,
+    [data-theme="dark"] .text-rose-600 {
+      color: #fda4af !important;
+    }
+    [data-theme="dark"] .border-rose-200 {
+      border-color: rgba(251, 113, 133, 0.4) !important;
+    }
+    [data-theme="dark"] .flashcard-back-face {
+      background: var(--card-back-bg) !important;
+      border-color: var(--card-back-border) !important;
+    }
+
+    /* 3D Flashcard Flip Styles */
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Subtle scrollbar for sidebar and textareas */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--scrollbar-thumb-hover);
+    }
+
+    /* Loading pulse animation */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, var(--skeleton-a) 25%, var(--skeleton-b) 50%, var(--skeleton-a) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+  </style>
+  <script>
+    // Apply saved theme or system preference before paint to prevent flash
+    (function () {
+      try {
+        const saved = localStorage.getItem('scan2cards_theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
+
+  <!-- Toast Notification Container (replaces alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Confirm / Delete Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 transform transition-all">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-2">Are you sure you want to proceed?</p>
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Mobile Sidebar Toggle -->
+        <button id="mobile-sidebar-btn" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition" aria-label="Toggle Decks">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <div class="hidden sm:flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white font-extrabold text-sm flex items-center justify-center shadow-sm">S2</span>
+          <span class="font-extrabold text-slate-900 tracking-tight">Scan2Cards</span>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Tabs & Theme Toggle -->
+      <div class="flex items-center gap-2 shrink-0">
+        <nav class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0" aria-label="Workspace Tabs">
+          <button data-tab="scan" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-indigo-700 shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <span>Scan</span>
+          </button>
+          <button data-tab="study" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span>Study</span>
+          </button>
+          <button data-tab="manage" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+            <span>Manage</span>
+          </button>
+        </nav>
+
+        <!-- Theme Toggle Button -->
+        <button id="theme-toggle-btn" type="button"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition flex items-center justify-center shrink-0"
+          aria-label="Toggle dark mode" title="Toggle dark mode">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="theme-icon-sun" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m15.07-6.07l-.71.71M6.34 17.66l-.71.71m12.73 0l-.71-.71M6.34 6.34l-.71-.71M12 7a5 5 0 100 10 5 5 0 000-10z"/>
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="theme-icon-moon" class="w-4 h-4 sm:w-5 sm:h-5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout -->
+  <div class="flex-1 flex max-w-7xl w-full mx-auto relative">
+
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/30 z-30 hidden lg:hidden"></div>
+
+    <!-- Deck Sidebar -->
+    <aside id="deck-sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Your Decks</h2>
+        <button id="new-deck-btn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          New Deck
+        </button>
+      </div>
+
+      <!-- Deck List -->
+      <div class="px-3 pt-3 pb-1">
+        <select id="sidebar-course-filter" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500">
+          <option value="all">All Courses</option>
+        </select>
+      </div>
+      <div id="deck-list" class="flex-1 overflow-y-auto p-3 pt-2 space-y-1.5"></div>
+
+      <!-- Sidebar Footer: Export / Import -->
+      <div class="p-3 border-t border-slate-100 bg-slate-50/70 space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <button id="export-json-btn" class="px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Export JSON
+          </button>
+          <button id="export-csv-btn" class="px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:border-teal-300 hover:text-teal-700 transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Export CSV
+          </button>
+          <button id="export-anki-btn" class="px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition flex items-center justify-center gap-1.5">
+            Anki TSV
+          </button>
+          <button id="print-sheet-btn" class="px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:border-teal-300 hover:text-teal-700 transition flex items-center justify-center gap-1.5">
+            Print Sheet
+          </button>
+        </div>
+        <button id="export-all-btn" class="w-full px-2.5 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Export All Decks (Backup)
+        </button>
+        <label class="w-full px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-dashed border-slate-300 hover:border-indigo-400 hover:text-indigo-700 transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Import JSON / CSV Deck
+          <input id="import-deck-input" type="file" accept=".json,.csv" class="hidden" />
+        </label>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+
+      <!-- Active Deck Header Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div class="flex items-center gap-2 min-w-0">
+          <input id="deck-title-input" type="text" value="Biology — Cell Structure"
+            class="text-xl sm:text-2xl font-extrabold text-slate-900 bg-transparent border-b-2 border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none px-1 py-0.5 truncate max-w-full sm:max-w-md transition"
+            title="Click to rename deck" />
+          <input id="deck-course-input" type="text" placeholder="Course / Tag"
+            class="shrink-0 w-28 sm:w-32 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-100 rounded-full px-2.5 py-0.5 outline-none focus:border-teal-400 transition"
+            title="Assign a course or tag (e.g. AP Bio, Midterm)" />
+          <span id="deck-card-count-badge" class="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+            0 cards
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+            <span id="deck-mastered-count">0</span> mastered
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+            <span id="deck-review-count">0</span> review
+          </span>
+        </div>
+      </div>
+
+      <!-- TAB 1: SCAN & UPLOAD -->
+      <section id="tab-scan" class="space-y-6">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+          <!-- Left Column: Upload Zone & Text Paste -->
+          <div class="xl:col-span-7 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Upload Handout or Notes</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Snap a photo, drop a scan (JPG, PNG, WEBP, PDF), or paste raw text.</p>
+                </div>
+                <!-- Input Mode Toggle -->
+                <div class="flex bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
+                  <button id="source-file-btn" class="px-3 py-1 rounded-md bg-white text-indigo-700 shadow-sm transition">Image / Scan</button>
+                  <button id="source-text-btn" class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Paste Text</button>
+                </div>
+              </div>
+
+              <!-- File Upload & Camera Zone -->
+              <div id="source-file-panel" class="space-y-4">
+                <div id="dropzone" class="relative border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50/70 hover:bg-indigo-50/30 rounded-2xl p-6 sm:p-8 text-center transition cursor-pointer">
+                  <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" class="hidden" />
+                  <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                    </svg>
+                  </div>
+                  <p class="text-sm font-semibold text-slate-800">Drag & drop your handout here, or <span class="text-indigo-600 underline">browse files</span></p>
+                  <p class="text-xs text-slate-500 mt-1">Supports PNG, JPG, WEBP, and PDF scans</p>
+                </div>
+
+                <!-- Mobile Camera Capture Button -->
+                <div class="flex flex-wrap items-center gap-3">
+                  <label class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-sm transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    Take Photo with Camera
+                    <input id="camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
+                  </label>
+                  <span class="text-xs text-slate-400">Best for phones & tablets</span>
+                </div>
+
+                <!-- Preview Area -->
+                <div id="file-preview-container" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span id="file-queue-summary" class="text-xs font-semibold text-slate-700">0 files queued</span>
+                    <button id="clear-file-btn" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 transition">Clear all</button>
+                  </div>
+                  <div id="file-queue-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+                </div>
+              </div>
+
+              <!-- Paste Raw Text Notes Panel -->
+              <div id="source-text-panel" class="hidden space-y-2">
+                <textarea id="raw-notes-input" rows="8" placeholder="Paste lecture notes, textbook excerpts, or study guide bullet points here..."
+                  class="w-full rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 p-4 text-sm text-slate-800 placeholder-slate-400 outline-none transition resize-y"></textarea>
+                <div class="flex justify-between text-xs text-slate-400">
+                  <span>Tip: Paste clean paragraphs or bulleted outlines for best results.</span>
+                  <span id="raw-notes-char-count">0 chars</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: AI Generation Settings -->
+          <div class="xl:col-span-5 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between h-full">
+              <div class="space-y-5">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Generation Options</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Customize how Gemini extracts facts from your handout.</p>
+                </div>
+
+                <!-- Number of Cards -->
+                <div>
+                  <label for="card-count-select" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Number of Flashcards</label>
+                  <select id="card-count-select" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition">
+                    <option value="auto" selected>Auto (Recommended)</option>
+                    <option value="5">5 Flashcards</option>
+                    <option value="10">10 Flashcards</option>
+                    <option value="15">15 Flashcards</option>
+                    <option value="20">20 Flashcards</option>
+                  </select>
+                </div>
+
+                <!-- Card Style / Difficulty -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Flashcard Style</label>
+                  <div class="grid grid-cols-3 gap-2" id="style-selector">
+                    <button data-style="Q&A" class="style-btn px-3 py-2.5 rounded-xl text-xs font-semibold border border-indigo-600 bg-indigo-50 text-indigo-700 transition">Q&amp;A</button>
+                    <button data-style="Definitions" class="style-btn px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">Definitions</button>
+                    <button data-style="Fill-in-the-blank" class="style-btn px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">Fill-in-blank</button>
+                  </div>
+                </div>
+
+                <!-- Save Behavior -->
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div>
+                    <p class="text-xs font-semibold text-slate-800">Append to current deck</p>
+                    <p class="text-[11px] text-slate-500">Turn off to replace existing cards</p>
+                  </div>
+                  <label class="relative inline-flex items-center cursor-pointer">
+                    <input id="append-toggle" type="checkbox" checked class="sr-only peer">
+                    <div class="w-10 h-5.5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                  </label>
+                </div>
+
+                <!-- Error Banner -->
+                <div id="scan-error-banner" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-700 flex items-start gap-2.5 overflow-hidden">
+                  <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <span id="scan-error-text" class="min-w-0 break-words leading-relaxed">Unable to process handout.</span>
+                </div>
+              </div>
+
+              <!-- Generate CTA Button -->
+              <div class="mt-6">
+                <button id="generate-btn" class="w-full py-3.5 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-700 hover:to-teal-700 shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                  <span>Generate Flashcards</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loading Skeleton State -->
+        <div id="scan-loading-panel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            <div>
+              <p class="text-sm font-bold text-slate-900">Analyzing handout with Gemini AI...</p>
+              <p class="text-xs text-slate-500">Extracting key facts, concepts, and structured Q&amp;A cards.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+            <div class="h-24 rounded-xl skeleton"></div>
+            <div class="h-24 rounded-xl skeleton"></div>
+            <div class="h-24 rounded-xl skeleton"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: STUDY MODE -->
+      <section id="tab-study" class="hidden space-y-6">
+        <!-- Study Toolbar -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <!-- Study Mode Switcher: Flashcards vs Multiple-Choice Quiz -->
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl">
+              <button id="study-mode-flashcard-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition">Flashcards</button>
+              <button id="study-mode-quiz-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Quiz</button>
+            </div>
+            <span id="study-counter" class="text-sm font-bold text-slate-800">Card 0 of 0</span>
+            <div class="w-24 sm:w-36 h-2 bg-slate-100 rounded-full overflow-hidden hidden sm:block">
+              <div id="study-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-teal-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="quiz-score-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-100">Score: 0 / 0</span>
+            <button id="shuffle-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              Shuffle
+            </button>
+            <button id="filter-review-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 text-slate-600 transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              Needs Review Only
+            </button>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="study-empty-state" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-12 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto mb-4">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">No flashcards to study</h3>
+          <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">Upload a handout in the Scan tab or turn off the "Needs Review Only" filter to see all cards.</p>
+          <button onclick="switchTab('scan')" class="mt-5 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Go to Scan & Upload</button>
+        </div>
+
+        <!-- Interactive 3D Flashcard Stage -->
+        <div id="study-stage" class="max-w-2xl mx-auto space-y-5">
+          <div id="flashcard-scene" class="perspective-1000 w-full h-80 sm:h-96 cursor-pointer select-none" tabindex="0" role="button" aria-label="Flip flashcard">
+            <div id="flashcard-inner" class="relative w-full h-full transform-style-3d">
+              <!-- Front Face -->
+              <div class="absolute inset-0 backface-hidden bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-10 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span id="card-category-badge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">General</span>
+                  <span id="card-status-badge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">New</span>
+                </div>
+                <div class="text-center my-auto px-2">
+                  <p id="card-front-text" class="text-xl sm:text-2xl font-bold text-slate-900 leading-snug"></p>
+                  <p id="card-hint-text" class="hidden mt-4 text-xs sm:text-sm text-teal-700 bg-teal-50 border border-teal-100 rounded-xl px-3 py-2 inline-block"></p>
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                  <button id="toggle-hint-btn" type="button" class="text-teal-600 hover:text-teal-700 font-semibold hidden">Show Hint</button>
+                  <span class="ml-auto">Click or press <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 font-mono">Space</kbd> to flip</span>
+                </div>
+              </div>
+
+              <!-- Back Face -->
+              <div class="flashcard-back-face absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-50 via-white to-teal-50 rounded-3xl border border-indigo-200 shadow-lg p-6 sm:p-10 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">Answer</span>
+                  <span id="card-back-category" class="text-xs font-medium text-slate-500"></span>
+                </div>
+                <div class="text-center my-auto px-2">
+                  <p id="card-back-text" class="text-lg sm:text-xl font-semibold text-slate-800 leading-relaxed"></p>
+                </div>
+                <div class="text-center text-xs text-slate-400">Rate your confidence below</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Navigation & Confidence Controls -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+              <button id="prev-card-btn" class="p-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 shadow-sm transition" aria-label="Previous card">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <button id="next-card-btn" class="p-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 shadow-sm transition" aria-label="Next card">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <button data-rating="review" class="rating-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+                <span class="hidden sm:inline opacity-60 mr-1">[1]</span> Needs Review
+              </button>
+              <button data-rating="good" class="rating-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition">
+                <span class="hidden sm:inline opacity-60 mr-1">[2]</span> Good
+              </button>
+              <button data-rating="mastered" class="rating-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition">
+                <span class="hidden sm:inline opacity-60 mr-1">[3]</span> Mastered
+              </button>
+            </div>
+          </div>
+
+          <p class="text-center text-xs text-slate-400">
+            Shortcuts: <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-mono">←/→</kbd> Navigate &bull;
+            <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-mono">Space</kbd> Flip &bull;
+            <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-mono">1/2/3</kbd> Rate
+          </p>
+        </div>
+
+        <!-- Multiple-Choice Quiz Stage -->
+        <div id="quiz-stage" class="hidden max-w-2xl mx-auto space-y-5">
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6">
+            <div class="flex items-center justify-between gap-2">
+              <span id="quiz-category-badge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">General</span>
+              <span id="quiz-question-num" class="text-xs font-semibold text-slate-500">Question 1 of 1</span>
+            </div>
+            <p id="quiz-question-text" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug"></p>
+            <div id="quiz-options-container" class="space-y-2.5"></div>
+            <div id="quiz-feedback" class="hidden rounded-xl p-3.5 text-sm font-medium"></div>
+            <div class="flex items-center justify-between pt-2">
+              <button id="quiz-restart-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Restart Quiz</button>
+              <button id="quiz-next-btn" type="button" class="hidden px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">Next Question &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: MANAGE CARDS -->
+      <section id="tab-manage" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="add-card-btn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              Add Card
+            </button>
+            <button id="reset-progress-btn" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition">
+              Reset Progress
+            </button>
+            <button id="delete-deck-btn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition">
+              Delete Deck
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="manage-search-input" type="search" placeholder="Search cards..."
+              class="w-40 sm:w-48 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 outline-none focus:border-indigo-500" />
+            <select id="manage-status-filter" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500">
+              <option value="all">All Status</option>
+              <option value="new">New</option>
+              <option value="review">Needs Review</option>
+              <option value="good">Good</option>
+              <option value="mastered">Mastered</option>
+            </select>
+            <!-- View Toggle -->
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl">
+              <button id="view-grid-btn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition">Grid</button>
+              <button id="view-list-btn" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">List</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cards Container -->
+        <div id="manage-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    // =========================================================================
+    // STATE & LOCAL STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'scan2cards_decks_v1';
+    const THEME_STORAGE_KEY = 'scan2cards_theme';
+
+    const state = {
+      decks: [],
+      activeDeckId: null,
+      activeTab: 'scan',
+      sourceMode: 'file',
+      uploadedFiles: [],
+      selectedStyle: 'Q&A',
+      studyMode: 'flashcards',
+      studyIndex: 0,
+      isFlipped: false,
+      filterReviewOnly: false,
+      manageView: 'grid',
+      courseFilter: 'all',
+      manageSearch: '',
+      manageStatusFilter: 'all',
+      quiz: {
+        index: 0,
+        score: 0,
+        answered: 0,
+        locked: false,
+        options: []
+      }
+    };
+
+    const defaultDecks = [
+      {
+        id: 'deck-sample-bio',
+        name: 'Biology — Cell Structure',
+        course: 'AP Bio',
+        createdAt: Date.now(),
+        cards: [
+          {
+            id: 'card-bio-1',
+            front: 'What is the powerhouse of the cell?',
+            back: 'Mitochondria — generates most of the cell’s supply of ATP through cellular respiration.',
+            hint: 'Double-membrane organelle involved in energy production',
+            category: 'Organelles',
+            status: 'new'
+          },
+          {
+            id: 'card-bio-2',
+            front: 'Which organelle is responsible for protein synthesis?',
+            back: 'Ribosomes — they translate mRNA into polypeptide chains.',
+            hint: 'Found free-floating or attached to the rough ER',
+            category: 'Organelles',
+            status: 'new'
+          },
+          {
+            id: 'card-bio-3',
+            front: 'What does the Golgi apparatus do?',
+            back: 'Modifies, sorts, and packages proteins and lipids for secretion or delivery to other organelles.',
+            hint: 'Think of it as the cell’s post office',
+            category: 'Organelles',
+            status: 'review'
+          }
+        ]
+      }
+    ];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.decks = parsed;
+            state.activeDeckId = parsed[0].id;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to load decks from localStorage:', e);
+      }
+      state.decks = JSON.parse(JSON.stringify(defaultDecks));
+      state.activeDeckId = state.decks[0].id;
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.decks));
+      } catch (e) {
+        console.warn('Failed to save decks to localStorage:', e);
+      }
+    }
+
+    function applyTheme(theme) {
+      const normalized = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', normalized);
+      const sunIcon = document.getElementById('theme-icon-sun');
+      const moonIcon = document.getElementById('theme-icon-moon');
+      const toggleBtn = document.getElementById('theme-toggle-btn');
+      if (sunIcon && moonIcon) {
+        sunIcon.classList.toggle('hidden', normalized !== 'dark');
+        moonIcon.classList.toggle('hidden', normalized === 'dark');
+      }
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-pressed', String(normalized === 'dark'));
+        toggleBtn.title = normalized === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+      }
+    }
+
+    function initTheme() {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(current);
+      const toggleBtn = document.getElementById('theme-toggle-btn');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try {
+            localStorage.setItem(THEME_STORAGE_KEY, next);
+          } catch (e) {}
+        });
+      }
+    }
+
+    function getActiveDeck() {
+      return state.decks.find(d => d.id === state.activeDeckId) || state.decks[0];
+    }
+
+    function generateId(prefix = 'id') {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    // =========================================================================
+    // TOAST & CONFIRM MODAL (NO alert/confirm)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-800',
+        success: 'bg-teal-600 text-white border-teal-500',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // NAVIGATION & RENDERING
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['scan', 'study', 'manage'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-indigo-700 shadow-sm'
+          : 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+      });
+      if (tab === 'study') renderStudyMode();
+      if (tab === 'manage') renderManageCards();
+    }
+
+    function renderAll() {
+      const deck = getActiveDeck();
+      if (!deck) return;
+
+      document.getElementById('deck-title-input').value = deck.name;
+      document.getElementById('deck-course-input').value = deck.course || '';
+      const total = deck.cards.length;
+      const mastered = deck.cards.filter(c => c.status === 'mastered').length;
+      const review = deck.cards.filter(c => c.status === 'review').length;
+
+      document.getElementById('deck-card-count-badge').textContent = `${total} card${total === 1 ? '' : 's'}`;
+      document.getElementById('deck-mastered-count').textContent = mastered;
+      document.getElementById('deck-review-count').textContent = review;
+
+      renderDeckList();
+      if (state.activeTab === 'study') renderStudyMode();
+      if (state.activeTab === 'manage') renderManageCards();
+    }
+
+    function renderDeckList() {
+      const list = document.getElementById('deck-list');
+      const filterEl = document.getElementById('sidebar-course-filter');
+      const courses = Array.from(new Set(state.decks.map(d => (d.course || '').trim()).filter(Boolean))).sort();
+      if (filterEl) {
+        const currentVal = state.courseFilter;
+        filterEl.innerHTML = '<option value="all">All Courses</option>' +
+          courses.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        filterEl.value = courses.includes(currentVal) ? currentVal : 'all';
+        state.courseFilter = filterEl.value;
+      }
+
+      list.innerHTML = '';
+      const visibleDecks = state.courseFilter === 'all'
+        ? state.decks
+        : state.decks.filter(d => (d.course || '').trim() === state.courseFilter);
+
+      visibleDecks.forEach(deck => {
+        const isActive = deck.id === state.activeDeckId;
+        const btn = document.createElement('button');
+        btn.className = `w-full text-left px-3.5 py-2.5 rounded-xl transition flex items-center justify-between gap-2 ${
+          isActive
+            ? 'bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold'
+            : 'text-slate-700 hover:bg-slate-50 border border-transparent'
+        }`;
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="truncate text-sm">${escapeHtml(deck.name)}</div>
+            ${deck.course ? `<div class="text-[10px] font-semibold text-teal-600 truncate">${escapeHtml(deck.course)}</div>` : ''}
+          </div>
+          <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${isActive ? 'bg-white text-indigo-700' : 'bg-slate-100 text-slate-500'}">${deck.cards.length}</span>
+        `;
+        btn.onclick = () => {
+          state.activeDeckId = deck.id;
+          state.studyIndex = 0;
+          state.isFlipped = false;
+          closeMobileSidebar();
+          renderAll();
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // STUDY MODE
+    // =========================================================================
+    function getStudyCards() {
+      const deck = getActiveDeck();
+      if (!deck) return [];
+      return state.filterReviewOnly
+        ? deck.cards.filter(c => c.status === 'review')
+        : deck.cards;
+    }
+
+    function renderStudyMode() {
+      const cards = getStudyCards();
+      const emptyEl = document.getElementById('study-empty-state');
+      const stageEl = document.getElementById('study-stage');
+      const quizEl = document.getElementById('quiz-stage');
+      const counterEl = document.getElementById('study-counter');
+      const progressBar = document.getElementById('study-progress-bar');
+      const quizScoreBadge = document.getElementById('quiz-score-badge');
+
+      const isQuiz = state.studyMode === 'quiz';
+      document.getElementById('study-mode-flashcard-btn').className = !isQuiz
+        ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition'
+        : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('study-mode-quiz-btn').className = isQuiz
+        ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition'
+        : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      quizScoreBadge.classList.toggle('hidden', !isQuiz || cards.length === 0);
+
+      if (cards.length === 0) {
+        emptyEl.classList.remove('hidden');
+        stageEl.classList.add('hidden');
+        quizEl.classList.add('hidden');
+        counterEl.textContent = 'Card 0 of 0';
+        progressBar.style.width = '0%';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      if (isQuiz) {
+        stageEl.classList.add('hidden');
+        quizEl.classList.remove('hidden');
+        renderQuizQuestion(cards);
+        return;
+      }
+
+      quizEl.classList.add('hidden');
+      stageEl.classList.remove('hidden');
+
+      if (state.studyIndex >= cards.length) state.studyIndex = 0;
+      if (state.studyIndex < 0) state.studyIndex = cards.length - 1;
+
+      const card = cards[state.studyIndex];
+      counterEl.textContent = `Card ${state.studyIndex + 1} of ${cards.length}`;
+      progressBar.style.width = `${Math.round(((state.studyIndex + 1) / cards.length) * 100)}%`;
+
+      document.getElementById('card-front-text').textContent = card.front;
+      document.getElementById('card-back-text').textContent = card.back;
+      document.getElementById('card-category-badge').textContent = card.category || 'General';
+      document.getElementById('card-back-category').textContent = card.category || 'General';
+
+      const statusBadge = document.getElementById('card-status-badge');
+      const statusMap = {
+        new: { label: 'New', cls: 'bg-slate-100 text-slate-600' },
+        review: { label: 'Needs Review', cls: 'bg-amber-100 text-amber-800' },
+        good: { label: 'Good', cls: 'bg-indigo-100 text-indigo-800' },
+        mastered: { label: 'Mastered', cls: 'bg-teal-100 text-teal-800' }
+      };
+      const st = statusMap[card.status] || statusMap.new;
+      statusBadge.textContent = st.label;
+      statusBadge.className = `inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${st.cls}`;
+
+      const hintEl = document.getElementById('card-hint-text');
+      const hintBtn = document.getElementById('toggle-hint-btn');
+      hintEl.classList.add('hidden');
+      if (card.hint) {
+        hintEl.textContent = `Hint: ${card.hint}`;
+        hintBtn.classList.remove('hidden');
+        hintBtn.textContent = 'Show Hint';
+      } else {
+        hintBtn.classList.add('hidden');
+      }
+
+      const inner = document.getElementById('flashcard-inner');
+      inner.classList.toggle('rotate-y-180', state.isFlipped);
+    }
+
+    function renderQuizQuestion(cards) {
+      const deck = getActiveDeck();
+      if (state.quiz.index >= cards.length) state.quiz.index = 0;
+      const card = cards[state.quiz.index];
+
+      document.getElementById('study-counter').textContent = `Q ${state.quiz.index + 1} of ${cards.length}`;
+      document.getElementById('study-progress-bar').style.width = `${Math.round(((state.quiz.index + 1) / cards.length) * 100)}%`;
+      document.getElementById('quiz-score-badge').textContent = `Score: ${state.quiz.score} / ${state.quiz.answered}`;
+      document.getElementById('quiz-category-badge').textContent = card.category || 'General';
+      document.getElementById('quiz-question-num').textContent = `Question ${state.quiz.index + 1} of ${cards.length}`;
+      document.getElementById('quiz-question-text').textContent = card.front;
+
+      const feedbackEl = document.getElementById('quiz-feedback');
+      const nextBtn = document.getElementById('quiz-next-btn');
+      feedbackEl.classList.add('hidden');
+      nextBtn.classList.add('hidden');
+      state.quiz.locked = false;
+
+      // Build distractors from other cards in the deck (up to 4 total options)
+      const distractorPool = (deck ? deck.cards : cards)
+        .filter(c => c.id !== card.id && c.back && c.back !== card.back)
+        .map(c => c.back);
+      for (let i = distractorPool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [distractorPool[i], distractorPool[j]] = [distractorPool[j], distractorPool[i]];
+      }
+      const options = [card.back, ...distractorPool.slice(0, 3)];
+      for (let i = options.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [options[i], options[j]] = [options[j], options[i]];
+      }
+
+      const container = document.getElementById('quiz-options-container');
+      container.innerHTML = '';
+      options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50 hover:border-indigo-300 text-sm font-medium text-slate-800 transition flex items-start gap-3';
+        btn.innerHTML = `<span class="shrink-0 w-6 h-6 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 flex items-center justify-center">${String.fromCharCode(65 + idx)}</span><span class="leading-snug">${escapeHtml(optText)}</span>`;
+        btn.addEventListener('click', () => {
+          if (state.quiz.locked) return;
+          state.quiz.locked = true;
+          state.quiz.answered++;
+          const isCorrect = optText === card.back;
+          if (isCorrect) {
+            state.quiz.score++;
+            card.status = 'mastered';
+            btn.className = 'w-full text-left px-4 py-3 rounded-xl border border-teal-500 bg-teal-50 text-sm font-semibold text-teal-800 transition flex items-start gap-3';
+            feedbackEl.className = 'rounded-xl p-3.5 text-sm font-medium bg-teal-50 border border-teal-200 text-teal-800';
+            feedbackEl.textContent = 'Correct! Marked as Mastered.';
+          } else {
+            card.status = 'review';
+            btn.className = 'w-full text-left px-4 py-3 rounded-xl border border-rose-500 bg-rose-50 text-sm font-semibold text-rose-700 transition flex items-start gap-3';
+            feedbackEl.className = 'rounded-xl p-3.5 text-sm font-medium bg-rose-50 border border-rose-200 text-rose-700';
+            feedbackEl.textContent = `Not quite. Correct answer: ${card.back}`;
+          }
+          feedbackEl.classList.remove('hidden');
+          nextBtn.classList.remove('hidden');
+          document.getElementById('quiz-score-badge').textContent = `Score: ${state.quiz.score} / ${state.quiz.answered}`;
+          saveState();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function flipCard() {
+      const cards = getStudyCards();
+      if (cards.length === 0) return;
+      state.isFlipped = !state.isFlipped;
+      document.getElementById('flashcard-inner').classList.toggle('rotate-y-180', state.isFlipped);
+    }
+
+    function rateCurrentCard(rating) {
+      const cards = getStudyCards();
+      if (cards.length === 0) return;
+      const card = cards[state.studyIndex];
+      card.status = rating;
+      saveState();
+      state.isFlipped = false;
+      state.studyIndex = (state.studyIndex + 1) % Math.max(1, getStudyCards().length);
+      renderAll();
+    }
+
+    // =========================================================================
+    // MANAGE CARDS
+    // =========================================================================
+    function renderManageCards() {
+      const deck = getActiveDeck();
+      const container = document.getElementById('manage-cards-container');
+      container.className = state.manageView === 'grid'
+        ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
+        : 'flex flex-col gap-3';
+
+      const query = state.manageSearch.trim().toLowerCase();
+      const filteredCards = deck ? deck.cards.filter(card => {
+        const matchesStatus = state.manageStatusFilter === 'all' || (card.status || 'new') === state.manageStatusFilter;
+        const matchesQuery = !query ||
+          card.front.toLowerCase().includes(query) ||
+          card.back.toLowerCase().includes(query) ||
+          (card.category || '').toLowerCase().includes(query);
+        return matchesStatus && matchesQuery;
+      }) : [];
+
+      if (!deck || filteredCards.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">${deck && deck.cards.length ? 'No cards match your search or status filter.' : 'No cards in this deck yet. Click "Add Card" or scan a handout!'}</div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      filteredCards.forEach((card, idx) => {
+        const el = document.createElement('div');
+        el.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3 hover:border-indigo-200 transition';
+        el.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Card #${idx + 1} &bull; ${escapeHtml(card.category || 'General')}</span>
+            <button data-del-id="${card.id}" class="del-card-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete card">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 ${state.manageView === 'list' ? 'sm:grid-cols-2' : ''} gap-3">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-indigo-600 mb-1">Front (Question)</label>
+              <textarea data-id="${card.id}" data-field="front" rows="2" class="card-edit-input w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 p-2.5 text-sm text-slate-800 outline-none resize-none">${escapeHtml(card.front)}</textarea>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-teal-600 mb-1">Back (Answer)</label>
+              <textarea data-id="${card.id}" data-field="back" rows="2" class="card-edit-input w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-teal-500 p-2.5 text-sm text-slate-800 outline-none resize-none">${escapeHtml(card.back)}</textarea>
+            </div>
+          </div>
+        `;
+        container.appendChild(el);
+      });
+
+      container.querySelectorAll('.card-edit-input').forEach(input => {
+        input.addEventListener('change', (e) => {
+          const id = e.target.dataset.id;
+          const field = e.target.dataset.field;
+          const card = deck.cards.find(c => c.id === id);
+          if (card) {
+            card[field] = e.target.value.trim();
+            saveState();
+            showToast('Card updated', 'success');
+          }
+        });
+      });
+
+      container.querySelectorAll('.del-card-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delId;
+          openConfirmModal('Delete Card', 'Are you sure you want to delete this flashcard?', () => {
+            deck.cards = deck.cards.filter(c => c.id !== id);
+            saveState();
+            renderAll();
+            showToast('Card deleted');
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // FILE HANDLING & GEMINI API
+    // =========================================================================
+    function handleFilesSelected(fileList) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+      const validTypes = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
+
+      files.forEach(file => {
+        if (!validTypes.includes(file.type)) {
+          showToast(`Skipped "${file.name}" — unsupported format.`, 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const dataUrl = e.target.result;
+          const base64 = dataUrl.split(',')[1];
+          state.uploadedFiles.push({
+            id: generateId('file'),
+            name: file.name,
+            size: file.size,
+            mimeType: file.type,
+            dataUrl,
+            base64,
+            rotation: 0
+          });
+          renderFileQueue();
+          hideScanError();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderFileQueue() {
+      const preview = document.getElementById('file-preview-container');
+      const list = document.getElementById('file-queue-list');
+      const summary = document.getElementById('file-queue-summary');
+
+      if (state.uploadedFiles.length === 0) {
+        preview.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      preview.classList.remove('hidden');
+      summary.textContent = `${state.uploadedFiles.length} file${state.uploadedFiles.length === 1 ? '' : 's'} queued`;
+      list.innerHTML = '';
+
+      state.uploadedFiles.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'rounded-xl border border-slate-200 bg-white p-2.5 flex items-center gap-3';
+        const isPdf = item.mimeType === 'application/pdf';
+        row.innerHTML = `
+          <div class="w-12 h-12 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center">
+            ${isPdf
+              ? '<span class="text-[10px] font-bold text-rose-600">PDF</span>'
+              : `<img src="${item.dataUrl}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover transition-transform" style="transform: rotate(${item.rotation}deg)" />`
+            }
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</p>
+            <p class="text-[11px] text-slate-500">${(item.size / 1024).toFixed(1)} KB${item.rotation ? ` &bull; ${item.rotation}&deg;` : ''}</p>
+          </div>
+          ${!isPdf ? `<button type="button" data-rotate-id="${item.id}" class="rotate-file-btn p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition" title="Rotate 90 degrees">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581"/></svg>
+          </button>` : ''}
+          <button type="button" data-remove-id="${item.id}" class="remove-file-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove file">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        `;
+        list.appendChild(row);
+      });
+
+      list.querySelectorAll('.rotate-file-btn').forEach(btn => {
+        btn.addEventListener('click', () => rotateQueuedImage(btn.dataset.rotateId));
+      });
+      list.querySelectorAll('.remove-file-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.uploadedFiles = state.uploadedFiles.filter(f => f.id !== btn.dataset.removeId);
+          renderFileQueue();
+        });
+      });
+    }
+
+    function rotateQueuedImage(fileId) {
+      const item = state.uploadedFiles.find(f => f.id === fileId);
+      if (!item || item.mimeType === 'application/pdf') return;
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.height;
+        canvas.height = img.width;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        item.dataUrl = canvas.toDataURL(item.mimeType, 0.92);
+        item.base64 = item.dataUrl.split(',')[1];
+        item.rotation = (item.rotation + 90) % 360;
+        renderFileQueue();
+      };
+      img.src = item.dataUrl;
+    }
+
+    function showScanError(msg) {
+      const banner = document.getElementById('scan-error-banner');
+      document.getElementById('scan-error-text').textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function hideScanError() {
+      document.getElementById('scan-error-banner').classList.add('hidden');
+    }
+
+    async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+      for (let i = 0; i < retries; i++) {
+        const res = await fetch(url, options);
+        if (res.ok) return res;
+        if (res.status === 429 && i < retries - 1) {
+          await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+          continue;
+        }
+        if (res.status === 403) {
+          throw new Error('Permission denied (403): The Gemini API is not enabled or authorized in this preview environment. You can still add/edit cards manually, use Quiz & Study modes, and import/export decks.');
+        }
+        const errText = await res.text().catch(() => '');
+        throw new Error(`API error (${res.status}): ${errText || res.statusText}`);
+      }
+    }
+
+    async function generateFlashcardsFromGemini() {
+      hideScanError();
+      const isFile = state.sourceMode === 'file';
+      const rawNotes = document.getElementById('raw-notes-input').value.trim();
+
+      if (isFile && state.uploadedFiles.length === 0) {
+        showScanError('Please upload one or more image/PDF scans or snap a photo first.');
+        return;
+      }
+      if (!isFile && !rawNotes) {
+        showScanError('Please paste some study notes or handout text first.');
+        return;
+      }
+
+      const countPref = document.getElementById('card-count-select').value;
+      const countInstruction = countPref === 'auto'
+        ? 'Generate an optimal number of flashcards (typically 6 to 12) covering all key facts.'
+        : `Generate exactly ${countPref} flashcards.`;
+
+      const promptText = `Analyze all provided school handout page(s)/notes and extract the most important facts, concepts, and terms into study flashcards.
+Style: ${state.selectedStyle}.
+${countInstruction}
+Return a JSON array of objects, each with: "front" (string question/prompt), "back" (string concise answer), "hint" (optional short string hint), and "category" (short topic label).`;
+
+      const parts = [{ text: promptText }];
+      if (isFile) {
+        state.uploadedFiles.forEach(file => {
+          parts.push({
+            inlineData: {
+              mimeType: file.mimeType,
+              data: file.base64
+            }
+          });
+        });
+      } else {
+        parts.push({ text: `\n\nNOTES:\n${rawNotes}` });
+      }
+
+      const payload = {
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                front: { type: 'STRING' },
+                back: { type: 'STRING' },
+                hint: { type: 'STRING' },
+                category: { type: 'STRING' }
+              },
+              propertyOrdering: ['front', 'back', 'hint', 'category']
+            }
+          }
+        }
+      };
+
+      const apiKey = ''; // Automatically injected by runtime
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const genBtn = document.getElementById('generate-btn');
+      const loadingPanel = document.getElementById('scan-loading-panel');
+      genBtn.disabled = true;
+      loadingPanel.classList.remove('hidden');
+
+      try {
+        const response = await fetchWithBackoff(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!jsonText) throw new Error('The AI returned an empty response. Try a clearer image.');
+
+        const parsed = JSON.parse(jsonText);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error('Could not extract flashcards. Please try a clearer scan or different notes.');
+        }
+
+        const newCards = parsed.map(item => ({
+          id: generateId('card'),
+          front: String(item.front || '').trim(),
+          back: String(item.back || '').trim(),
+          hint: String(item.hint || '').trim(),
+          category: String(item.category || 'General').trim(),
+          status: 'new'
+        })).filter(c => c.front && c.back);
+
+        const deck = getActiveDeck();
+        const append = document.getElementById('append-toggle').checked;
+        deck.cards = append ? [...deck.cards, ...newCards] : newCards;
+        saveState();
+
+        state.studyIndex = 0;
+        state.isFlipped = false;
+        renderAll();
+        showToast(`Generated ${newCards.length} flashcards!`, 'success');
+        switchTab('study');
+      } catch (err) {
+        showScanError(err.message || 'Failed to generate flashcards. Check image clarity and try again.');
+      } finally {
+        genBtn.disabled = false;
+        loadingPanel.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // EXPORT / IMPORT
+    // =========================================================================
+    function downloadFile(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportDeckJSON() {
+      const deck = getActiveDeck();
+      const safeName = deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+      downloadFile(`${safeName}.json`, JSON.stringify(deck, null, 2), 'application/json');
+      showToast('Exported deck as JSON', 'success');
+    }
+
+    function exportAllDecksJSON() {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const backup = {
+        app: 'Scan2Cards',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        decks: state.decks
+      };
+      downloadFile(`scan2cards_all_decks_${dateStr}.json`, JSON.stringify(backup, null, 2), 'application/json');
+      showToast(`Backed up all ${state.decks.length} deck(s) as JSON`, 'success');
+    }
+
+    function exportDeckCSV() {
+      const deck = getActiveDeck();
+      const safeName = deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+      const rows = [['Front', 'Back', 'Hint', 'Category', 'Status']];
+      deck.cards.forEach(c => {
+        rows.push([c.front, c.back, c.hint || '', c.category || '', c.status || 'new']
+          .map(v => `"${String(v).replace(/"/g, '""')}"`));
+      });
+      downloadFile(`${safeName}.csv`, rows.map(r => r.join(',')).join('\n'), 'text/csv');
+      showToast('Exported deck as CSV', 'success');
+    }
+
+    function exportDeckAnkiTSV() {
+      const deck = getActiveDeck();
+      const safeName = deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+      const tsv = deck.cards.map(c => {
+        const front = String(c.front || '').replace(/\t|\r?\n/g, ' ');
+        const back = String(c.back || '').replace(/\t|\r?\n/g, ' ');
+        const tag = String(deck.course || c.category || '').replace(/\s+/g, '_');
+        return `${front}\t${back}\t${tag}`;
+      }).join('\n');
+      downloadFile(`${safeName}_anki.txt`, tsv, 'text/plain;charset=utf-8');
+      showToast('Exported Anki/Quizlet TSV (.txt)', 'success');
+    }
+
+    function openPrintableStudySheet() {
+      const deck = getActiveDeck();
+      if (!deck || deck.cards.length === 0) {
+        showToast('Add some cards before printing a study sheet.', 'error');
+        return;
+      }
+      const win = window.open('', '_blank', 'width=900,height=700');
+      if (!win) {
+        showToast('Pop-up blocked — allow pop-ups to print.', 'error');
+        return;
+      }
+      const rows = deck.cards.map((c, i) => `
+        <div class="card">
+          <div class="meta">Card ${i + 1}${c.category ? ' &bull; ' + escapeHtml(c.category) : ''}</div>
+          <div class="q">${escapeHtml(c.front)}</div>
+          <div class="a">${escapeHtml(c.back)}</div>
+        </div>
+      `).join('');
+      win.document.write(`<!DOCTYPE html><html><head><title>${escapeHtml(deck.name)} — Study Sheet</title>
+        <style>
+          body { font-family: Inter, system-ui, sans-serif; padding: 24px; color: #0f172a; }
+          h1 { margin: 0 0 4px; font-size: 22px; }
+          .sub { color: #475569; font-size: 13px; margin-bottom: 20px; }
+          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+          .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; break-inside: avoid; }
+          .meta { font-size: 10px; text-transform: uppercase; color: #64748b; margin-bottom: 4px; font-weight: 700; }
+          .q { font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+          .a { font-size: 12px; color: #334155; border-top: 1px dashed #cbd5e1; padding-top: 6px; }
+          @media print { .no-print { display: none; } }
+        </style></head><body>
+        <button class="no-print" onclick="window.print()" style="margin-bottom:16px;padding:8px 14px;font-weight:600;cursor:pointer;">Print / Save as PDF</button>
+        <h1>${escapeHtml(deck.name)}</h1>
+        <div class="sub">${deck.course ? escapeHtml(deck.course) + ' &bull; ' : ''}${deck.cards.length} flashcards</div>
+        <div class="grid">${rows}</div>
+      </body></html>`);
+      win.document.close();
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('deck-sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadState();
+      renderAll();
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Mobile Sidebar
+      document.getElementById('mobile-sidebar-btn').addEventListener('click', () => {
+        document.getElementById('deck-sidebar').classList.remove('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.remove('hidden');
+      });
+      document.getElementById('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
+
+      // Deck Title Rename
+      document.getElementById('deck-title-input').addEventListener('change', (e) => {
+        const deck = getActiveDeck();
+        const val = e.target.value.trim();
+        if (val) {
+          deck.name = val;
+          saveState();
+          renderDeckList();
+        }
+      });
+
+      // Deck Course / Tag Rename & Sidebar Filter
+      document.getElementById('deck-course-input').addEventListener('change', (e) => {
+        const deck = getActiveDeck();
+        deck.course = e.target.value.trim();
+        saveState();
+        renderDeckList();
+      });
+      document.getElementById('sidebar-course-filter').addEventListener('change', (e) => {
+        state.courseFilter = e.target.value;
+        renderDeckList();
+      });
+
+      // New Deck
+      document.getElementById('new-deck-btn').addEventListener('click', () => {
+        const newDeck = {
+          id: generateId('deck'),
+          name: `Untitled Deck ${state.decks.length + 1}`,
+          course: state.courseFilter !== 'all' ? state.courseFilter : '',
+          createdAt: Date.now(),
+          cards: []
+        };
+        state.decks.unshift(newDeck);
+        state.activeDeckId = newDeck.id;
+        saveState();
+        renderAll();
+        showToast('Created new deck');
+      });
+
+      // Delete Deck
+      document.getElementById('delete-deck-btn').addEventListener('click', () => {
+        if (state.decks.length <= 1) {
+          showToast('You need to keep at least one deck.', 'error');
+          return;
+        }
+        const deck = getActiveDeck();
+        openConfirmModal('Delete Deck', `Delete "${deck.name}" and all ${deck.cards.length} cards?`, () => {
+          state.decks = state.decks.filter(d => d.id !== deck.id);
+          state.activeDeckId = state.decks[0].id;
+          saveState();
+          renderAll();
+          showToast('Deck deleted');
+        });
+      });
+
+      // Export / Import
+      document.getElementById('export-json-btn').addEventListener('click', exportDeckJSON);
+      document.getElementById('export-all-btn').addEventListener('click', exportAllDecksJSON);
+      document.getElementById('export-csv-btn').addEventListener('click', exportDeckCSV);
+      document.getElementById('export-anki-btn').addEventListener('click', exportDeckAnkiTSV);
+      document.getElementById('print-sheet-btn').addEventListener('click', openPrintableStudySheet);
+      document.getElementById('import-deck-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const text = ev.target.result;
+            if (file.name.endsWith('.json')) {
+              const obj = JSON.parse(text);
+              // Support restoring a full all-decks backup file
+              if (Array.isArray(obj.decks) && obj.decks.length > 0) {
+                const importedDecks = obj.decks.map(d => ({
+                  id: generateId('deck'),
+                  name: d.name || 'Imported Deck',
+                  course: d.course || '',
+                  createdAt: d.createdAt || Date.now(),
+                  cards: (d.cards || []).map(c => ({
+                    id: generateId('card'),
+                    front: c.front || '',
+                    back: c.back || '',
+                    hint: c.hint || '',
+                    category: c.category || 'General',
+                    status: c.status || 'new'
+                  }))
+                }));
+                state.decks = [...importedDecks, ...state.decks];
+                state.activeDeckId = importedDecks[0].id;
+                saveState();
+                renderAll();
+                showToast(`Imported ${importedDecks.length} deck(s) from backup`, 'success');
+                return;
+              }
+              const importedDeck = {
+                id: generateId('deck'),
+                name: obj.name || file.name.replace('.json', ''),
+                course: obj.course || '',
+                createdAt: Date.now(),
+                cards: (obj.cards || []).map(c => ({
+                  id: generateId('card'),
+                  front: c.front || '',
+                  back: c.back || '',
+                  hint: c.hint || '',
+                  category: c.category || 'General',
+                  status: c.status || 'new'
+                }))
+              };
+              state.decks.unshift(importedDeck);
+              state.activeDeckId = importedDeck.id;
+              saveState();
+              renderAll();
+              showToast(`Imported "${importedDeck.name}"`, 'success');
+            } else {
+              const lines = text.split(/\r?\n/).filter(Boolean).slice(1);
+              const importedDeck = {
+                id: generateId('deck'),
+                name: file.name.replace('.csv', ''),
+                course: '',
+                createdAt: Date.now(),
+                cards: lines.map(line => {
+                  const cols = line.split(',').map(s => s.replace(/^"|"$/g, '').trim());
+                  return { id: generateId('card'), front: cols[0] || '', back: cols[1] || '', hint: cols[2] || '', category: cols[3] || 'General', status: cols[4] || 'new' };
+                }).filter(c => c.front && c.back)
+              };
+              state.decks.unshift(importedDeck);
+              state.activeDeckId = importedDeck.id;
+              saveState();
+              renderAll();
+              showToast(`Imported "${importedDeck.name}"`, 'success');
+            }
+          } catch {
+            showToast('Invalid JSON or CSV file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Scan source toggle
+      const srcFileBtn = document.getElementById('source-file-btn');
+      const srcTextBtn = document.getElementById('source-text-btn');
+      const srcFilePanel = document.getElementById('source-file-panel');
+      const srcTextPanel = document.getElementById('source-text-panel');
+
+      srcFileBtn.addEventListener('click', () => {
+        state.sourceMode = 'file';
+        srcFilePanel.classList.remove('hidden');
+        srcTextPanel.classList.add('hidden');
+        srcFileBtn.className = 'px-3 py-1 rounded-md bg-white text-indigo-700 shadow-sm transition';
+        srcTextBtn.className = 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+      srcTextBtn.addEventListener('click', () => {
+        state.sourceMode = 'text';
+        srcTextPanel.classList.remove('hidden');
+        srcFilePanel.classList.add('hidden');
+        srcTextBtn.className = 'px-3 py-1 rounded-md bg-white text-indigo-700 shadow-sm transition';
+        srcFileBtn.className = 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+
+      document.getElementById('raw-notes-input').addEventListener('input', (e) => {
+        document.getElementById('raw-notes-char-count').textContent = `${e.target.value.length} chars`;
+      });
+
+      // Dropzone & File Inputs
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('file-input');
+      fileInput.setAttribute('multiple', 'multiple');
+      dropzone.addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-indigo-500', 'bg-indigo-50/50');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+        handleFilesSelected(e.dataTransfer.files);
+      });
+      fileInput.addEventListener('change', (e) => {
+        handleFilesSelected(e.target.files);
+        e.target.value = '';
+      });
+      document.getElementById('camera-input').addEventListener('change', (e) => {
+        handleFilesSelected(e.target.files);
+        e.target.value = '';
+      });
+
+      document.getElementById('clear-file-btn').addEventListener('click', () => {
+        state.uploadedFiles = [];
+        renderFileQueue();
+        fileInput.value = '';
+      });
+
+      // Style buttons
+      document.querySelectorAll('.style-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedStyle = btn.dataset.style;
+          document.querySelectorAll('.style-btn').forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? 'style-btn px-3 py-2.5 rounded-xl text-xs font-semibold border border-indigo-600 bg-indigo-50 text-indigo-700 transition'
+              : 'style-btn px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+          });
+        });
+      });
+
+      // Generate Button
+      document.getElementById('generate-btn').addEventListener('click', generateFlashcardsFromGemini);
+
+      // Study Controls
+      document.getElementById('study-mode-flashcard-btn').addEventListener('click', () => {
+        state.studyMode = 'flashcards';
+        renderStudyMode();
+      });
+      document.getElementById('study-mode-quiz-btn').addEventListener('click', () => {
+        state.studyMode = 'quiz';
+        state.quiz = { index: 0, score: 0, answered: 0, locked: false, options: [] };
+        renderStudyMode();
+      });
+      document.getElementById('quiz-next-btn').addEventListener('click', () => {
+        const cards = getStudyCards();
+        state.quiz.index = (state.quiz.index + 1) % Math.max(1, cards.length);
+        renderQuizQuestion(cards);
+      });
+      document.getElementById('quiz-restart-btn').addEventListener('click', () => {
+        const cards = getStudyCards();
+        state.quiz = { index: 0, score: 0, answered: 0, locked: false, options: [] };
+        renderQuizQuestion(cards);
+      });
+      document.getElementById('flashcard-scene').addEventListener('click', (e) => {
+        if (e.target.id === 'toggle-hint-btn') return;
+        flipCard();
+      });
+      document.getElementById('toggle-hint-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const hintEl = document.getElementById('card-hint-text');
+        const hidden = hintEl.classList.toggle('hidden');
+        e.target.textContent = hidden ? 'Show Hint' : 'Hide Hint';
+      });
+      document.getElementById('prev-card-btn').addEventListener('click', () => {
+        state.isFlipped = false;
+        state.studyIndex--;
+        renderStudyMode();
+      });
+      document.getElementById('next-card-btn').addEventListener('click', () => {
+        state.isFlipped = false;
+        state.studyIndex++;
+        renderStudyMode();
+      });
+      document.querySelectorAll('.rating-btn').forEach(btn => {
+        btn.addEventListener('click', () => rateCurrentCard(btn.dataset.rating));
+      });
+      document.getElementById('shuffle-btn').addEventListener('click', () => {
+        const deck = getActiveDeck();
+        for (let i = deck.cards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [deck.cards[i], deck.cards[j]] = [deck.cards[j], deck.cards[i]];
+        }
+        state.studyIndex = 0;
+        state.isFlipped = false;
+        saveState();
+        renderStudyMode();
+        showToast('Deck shuffled');
+      });
+      document.getElementById('filter-review-btn').addEventListener('click', (e) => {
+        state.filterReviewOnly = !state.filterReviewOnly;
+        state.studyIndex = 0;
+        state.isFlipped = false;
+        e.currentTarget.className = state.filterReviewOnly
+          ? 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-amber-400 bg-amber-50 text-amber-800 transition flex items-center gap-1.5'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 text-slate-600 transition flex items-center gap-1.5';
+        renderStudyMode();
+      });
+
+      // Keyboard Shortcuts for Study Mode
+      document.addEventListener('keydown', (e) => {
+        if (state.activeTab !== 'study') return;
+        const tag = e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          flipCard();
+        } else if (e.code === 'ArrowRight') {
+          state.isFlipped = false;
+          state.studyIndex++;
+          renderStudyMode();
+        } else if (e.code === 'ArrowLeft') {
+          state.isFlipped = false;
+          state.studyIndex--;
+          renderStudyMode();
+        } else if (e.key === '1') {
+          rateCurrentCard('review');
+        } else if (e.key === '2') {
+          rateCurrentCard('good');
+        } else if (e.key === '3') {
+          rateCurrentCard('mastered');
+        }
+      });
+
+      // Manage View Controls
+      document.getElementById('manage-search-input').addEventListener('input', (e) => {
+        state.manageSearch = e.target.value;
+        renderManageCards();
+      });
+      document.getElementById('manage-status-filter').addEventListener('change', (e) => {
+        state.manageStatusFilter = e.target.value;
+        renderManageCards();
+      });
+      document.getElementById('reset-progress-btn').addEventListener('click', () => {
+        const deck = getActiveDeck();
+        if (!deck || deck.cards.length === 0) return;
+        openConfirmModal('Reset Progress', `Reset all ${deck.cards.length} cards in "${deck.name}" back to New?`, () => {
+          deck.cards.forEach(c => { c.status = 'new'; });
+          saveState();
+          renderAll();
+          showToast('Deck progress reset', 'success');
+        });
+      });
+      document.getElementById('add-card-btn').addEventListener('click', () => {
+        const deck = getActiveDeck();
+        deck.cards.unshift({
+          id: generateId('card'),
+          front: 'New Question',
+          back: 'New Answer',
+          hint: '',
+          category: 'Custom',
+          status: 'new'
+        });
+        saveState();
+        renderAll();
+        showToast('Added blank card');
+      });
+      document.getElementById('view-grid-btn').addEventListener('click', () => {
+        state.manageView = 'grid';
+        document.getElementById('view-grid-btn').className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition';
+        document.getElementById('view-list-btn').className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        renderManageCards();
+      });
+      document.getElementById('view-list-btn').addEventListener('click', () => {
+        state.manageView = 'list';
+        document.getElementById('view-list-btn').className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition';
+        document.getElementById('view-grid-btn').className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        renderManageCards();
+      });
+    });
+  </script>
+</body>
+</html>
